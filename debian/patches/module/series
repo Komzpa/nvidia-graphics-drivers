@@ -32,9 +32,13 @@ bashisms.patch
 0081-support-fallback-for-for_each_-_plane_in_state.patch
 0082-backport-for_each_-_crtc_in_state-changes-from-580.1.patch
 0083-support-fallback-for-for_each_-_crtc_in_state.patch
+0084-support-linux-7.0-vma-lock-api.patch
+0085-support-linux-7.0-void-dma-fence-signal.patch
+0087-disable-linux-7.0-module-btf-generation.patch
 
 # build system updates
 conftest-verbose.patch
 use-kbuild-compiler.patch
 use-kbuild-flags.patch
+0086-use-linuxinclude-for-conftest.patch
 conftest-prefer-arch-headers.patch

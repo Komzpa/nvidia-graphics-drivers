@@ -1,0 +1,38 @@
+From: Darafei Praliaskouski <me@komzpa.net>
+Date: Tue, 12 May 2026 19:28:30 +0400
+Subject: [PATCH] support Linux 7.0 void dma_fence_signal helpers
+
+Linux 7.0 changed dma_fence_signal() and dma_fence_signal_locked()
+to return void.  The NVIDIA DRM helper wrappers are only called for
+their side effect, so make the wrappers void as well.
+
+Bug-Debian: https://bugs.debian.org/1135362
+
+--- a/nvidia-drm/nvidia-dma-fence-helper.h
++++ b/nvidia-drm/nvidia-dma-fence-helper.h
+@@ -93,18 +93,18 @@ static inline signed long nv_dma_fence_wait_timeout(nv_dma_fence_t *fence, bool
+ #endif
+ }
+ 
+-static inline int nv_dma_fence_signal(nv_dma_fence_t *fence) {
++static inline void nv_dma_fence_signal(nv_dma_fence_t *fence) {
+ #if defined(NV_LINUX_FENCE_H_PRESENT)
+-    return fence_signal(fence);
++    fence_signal(fence);
+ #else
+-    return dma_fence_signal(fence);
++    dma_fence_signal(fence);
+ #endif
+ }
+ 
+-static inline int nv_dma_fence_signal_locked(nv_dma_fence_t *fence) {
++static inline void nv_dma_fence_signal_locked(nv_dma_fence_t *fence) {
+ #if defined(NV_LINUX_FENCE_H_PRESENT)
+-    return fence_signal_locked(fence);
++    fence_signal_locked(fence);
+ #else
+-    return dma_fence_signal_locked(fence);
++    dma_fence_signal_locked(fence);
+ #endif
+ }
+ 

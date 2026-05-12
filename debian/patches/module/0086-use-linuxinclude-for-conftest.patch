@@ -1,0 +1,19 @@
+From: Darafei Praliaskouski <me@komzpa.net>
+Date: Tue, 12 May 2026 19:29:00 +0400
+Subject: [PATCH] use LINUXINCLUDE for conftest probes
+
+Debian split headers expose the complete kernel include path through
+LINUXINCLUDE.  Add it to NV_CONFTEST_CFLAGS so conftest probes see the
+same include tree as the kernel module build.
+
+Bug-Debian: https://bugs.debian.org/1135362
+
+--- a/Kbuild
++++ b/Kbuild
+@@ -186,6 +186,7 @@ NV_CONFTEST_CMD := /bin/sh $(NV_CONFTEST_SCRIPT) "$(CC)" $(ARCH) $(NV_KERNEL_SO
+ NV_CONFTEST_CFLAGS =
+ NV_CONFTEST_CFLAGS += $(NV_CFLAGS_FROM_KBUILD)
++NV_CONFTEST_CFLAGS += $(LINUXINCLUDE)
+ NV_CONFTEST_CFLAGS += $(NV_CFLAGS_FROM_CONFTEST) $(ccflags-y) -fno-pie
+ NV_CONFTEST_CFLAGS += $(call cc-disable-warning,pointer-sign)
+ NV_CONFTEST_CFLAGS += $(call cc-option,-fshort-wchar,)

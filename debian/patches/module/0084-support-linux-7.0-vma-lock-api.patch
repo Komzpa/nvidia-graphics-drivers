@@ -1,0 +1,46 @@
+From: Darafei Praliaskouski <me@komzpa.net>
+Date: Tue, 12 May 2026 19:28:00 +0400
+Subject: [PATCH] support Linux 7.0 VMA lock API
+
+Linux 7.0 renamed VMA_LOCK_OFFSET to VM_REFCNT_EXCLUDE_READERS_FLAG
+and changed __is_vma_write_locked() to take only the VMA.  The raw
+mm sequence number is now read separately through __vma_raw_mm_seqnum().
+
+Keep the existing compatibility implementation used when
+__vma_start_write is GPL-only, but adapt it to both API shapes.
+
+Bug-Debian: https://bugs.debian.org/1135362
+
+--- a/nvidia/nv-mmap.c	2026-05-12 19:36:12.173516817 +0400
++++ b/nvidia/nv-mmap.c	2026-05-12 19:36:24.205385488 +0400
+@@ -839,6 +839,15 @@
+ }
+ 
+ #if !NV_CAN_CALL_VMA_START_WRITE
++/*
++ * Linux 7.0 renamed VMA_LOCK_OFFSET to VM_REFCNT_EXCLUDE_READERS_FLAG and
++ * changed __is_vma_write_locked() from (vma, &seq) to (vma).
++ */
++#ifndef VMA_LOCK_OFFSET
++#define VMA_LOCK_OFFSET VM_REFCNT_EXCLUDE_READERS_FLAG
++#define NV_VMA_LOCK_API_HAS_RAW_MM_SEQNUM
++#endif
++
+ static NvBool nv_vma_enter_locked(struct vm_area_struct *vma, NvBool detaching)
+ {
+     NvU32 tgt_refcnt = VMA_LOCK_OFFSET;
+@@ -893,8 +902,14 @@
+ {
+     NvU32 mm_lock_seq;
+     NvBool locked;
++#if defined(NV_VMA_LOCK_API_HAS_RAW_MM_SEQNUM)
++    if (__is_vma_write_locked(vma))
++        return;
++    mm_lock_seq = __vma_raw_mm_seqnum(vma);
++#else
+     if (__is_vma_write_locked(vma, &mm_lock_seq))
+         return;
++#endif
+ 
+     locked = nv_vma_enter_locked(vma, NV_FALSE);
+ 

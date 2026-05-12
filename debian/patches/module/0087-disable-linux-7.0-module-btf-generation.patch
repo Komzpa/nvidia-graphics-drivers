@@ -1,0 +1,37 @@
+From: Darafei Praliaskouski <me@komzpa.net>
+Date: Tue, 12 May 2026 19:29:30 +0400
+Subject: [PATCH] disable Linux 7.0 module BTF generation
+
+Linux 7.0 uses scripts/gen-btf.sh for module BTF generation.  The
+existing PAHOLE awk wrapper is passed through Kbuild as a command
+assignment, but gen-btf.sh executes ${PAHOLE} directly and therefore does
+not re-evaluate the quoted awk program.
+
+Disable CONFIG_DEBUG_INFO_BTF_MODULES for this out-of-tree module build
+when gen-btf.sh is present.  This preserves working DKMS module builds on
+Linux 7.0 without changing the older pahole workaround for kernels that
+still use it directly.
+
+Bug-Debian: https://bugs.debian.org/1135362
+
+--- a/Makefile
++++ b/Makefile
+@@ -92,10 +92,14 @@ else
+   # }
+   PAHOLE_AWK_PROGRAM = BEGIN { pahole_cmd = \"pahole\"; for (i = 1; i < ARGC; i++) { if (ARGV[i] ~ /--lang_exclude=/) { pahole_cmd = pahole_cmd sprintf(\" %s,c++,c++11\", ARGV[i]); } else { pahole_cmd = pahole_cmd sprintf(\" %s\", ARGV[i]); } } system(pahole_cmd); }
+   # If scripts/pahole-flags.sh is not present in the kernel tree, add PAHOLE and
+-  # PAHOLE_AWK_PROGRAM assignments to PAHOLE_VARIABLES; otherwise assign the
+-  # empty string to PAHOLE_VARIABLES.
+-  PAHOLE_VARIABLES=$(if $(wildcard $(KERNEL_SOURCES)/scripts/pahole-flags.sh),,"PAHOLE=$(AWK) '$(PAHOLE_AWK_PROGRAM)'")
+-
++  # PAHOLE_AWK_PROGRAM assignments to PAHOLE_VARIABLES; otherwise assign the empty
++  # string to PAHOLE_VARIABLES.  Linux 7.0 scripts/gen-btf.sh calls ${PAHOLE}
++  # directly, so disable module BTF generation there instead of passing a quoted
++  # shell one-liner.
++  PAHOLE_VARIABLES=$(if $(wildcard $(KERNEL_SOURCES)/scripts/pahole-flags.sh),,\
++    $(if $(wildcard $(KERNEL_SOURCES)/scripts/gen-btf.sh),\
++      "CONFIG_DEBUG_INFO_BTF_MODULES=",\
++      "PAHOLE=$(AWK) '$(PAHOLE_AWK_PROGRAM)'"))
+   ifndef ARCH
+     ARCH := $(shell uname -m | sed -e 's/i.86/i386/' \
+       -e 's/armv[0-7]\w\+/arm/' \

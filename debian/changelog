@@ -1,3 +1,9 @@
+nvidia-graphics-drivers (550.163.01-5+kom1) UNRELEASED; urgency=medium
+
+  * Support Linux 7.0 DKMS builds. (Closes: #1135362)
+
+ -- Darafei Praliaskouski <me@komzpa.net>  Tue, 12 May 2026 19:27:41 +0400
+
 nvidia-graphics-drivers (550.163.01-5) unstable; urgency=medium
 
   * Backport drm_print.h changes from 570.211.01, for_each_*_*_in_state and
